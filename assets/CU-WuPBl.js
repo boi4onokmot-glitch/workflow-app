@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{ft as e,pt as t}from"#entry";import{a as n,u as r}from"./Bj_ysW7v.js";var i=t(!1),a=t(null),o=t(!1);function s(){return(async()=>{if(!a.value){o.value=!0;try{a.value=n(await r())[0]??null}catch{a.value=null}finally{o.value=!1}}})(),{isAuthenticated:e(i),user:e(a),loading:e(o),login:e=>{a.value&&={...a.value,email:e},i.value=!0},logout:()=>{i.value=!1}}}export{s as t};

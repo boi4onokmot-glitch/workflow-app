@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./BzKEcRLx.js";import{$ as t,L as n,N as r,P as i,V as a,rt as o,t as s}from"#entry";var c={class:`public`},l={id:`main-content`,class:`public__main`,tabindex:`-1`},u=s(a({__name:`public`,setup(a){return e({title:r(()=>`WorkFlow — система заявок`)}),(e,r)=>(t(),n(`div`,c,[i(`main`,l,[o(e.$slots,`default`,{},void 0,!0)])]))}}),[[`__scopeId`,`data-v-f13d7766`]]);export{u as default};
