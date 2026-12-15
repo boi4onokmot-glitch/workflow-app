@@ -1,26 +1,22 @@
 <script setup lang="ts">
-import { useRequests } from '~/composables/useRequests'
+import { useRequestDetail } from '~/composables/useRequestDetail'
 import { formatDate, formatDateTime } from '~/utils/format'
 import { getCategoryLabel } from '~/utils/meta'
 
 const route = useRoute()
 
-const { getById, state, load } = useRequests()
-
 const requestId = computed(() => String(route.params.id ?? ''))
 
-const request = computed(() => getById(requestId.value))
-
-onMounted(() => {
-  void load()
-})
+const { state, request, notFound, errorMessage, statusCode, retry } = useRequestDetail(requestId.value)
 
 const commentText = ref('')
 const commentAuthor = ref('Вы')
 
 const submittedComment = ref<string | null>(null)
 
-const notFound = computed(() => state.value === 'ready' && !request.value)
+definePageMeta({
+  title: 'Детали заявки',
+})
 </script>
 
 <template>
@@ -35,7 +31,7 @@ const notFound = computed(() => state.value === 'ready' && !request.value)
     </nav>
 
     <div v-if="state === 'loading'" class="request-detail__state">
-      <StateLoading label="Загружаем заявку…" />
+      <StateSkeleton :rows="1" variant="row" />
     </div>
 
     <div v-else-if="notFound" class="request-detail__state">
@@ -47,6 +43,15 @@ const notFound = computed(() => state.value === 'ready' && !request.value)
           <BaseButton to="/requests" size="sm" variant="secondary">К списку заявок</BaseButton>
         </template>
       </StateEmpty>
+    </div>
+
+    <div v-else-if="state === 'error'" class="request-detail__state">
+      <StateError
+        :description="errorMessage || undefined"
+        :status-code="statusCode"
+        retry-label="Повторить запрос"
+        @retry="retry"
+      />
     </div>
 
     <template v-else-if="request">
@@ -74,11 +79,11 @@ const notFound = computed(() => state.value === 'ready' && !request.value)
             <dl class="detail-meta">
               <div class="detail-meta__row">
                 <dt>Автор</dt>
-                <dd>{{ request.author }}</dd>
+                <dd>{{ request.customer.name }}</dd>
               </div>
               <div class="detail-meta__row">
                 <dt>Исполнитель</dt>
-                <dd>{{ request.assignee ?? 'Не назначен' }}</dd>
+                <dd>{{ request.assignee?.name ?? 'Не назначен' }}</dd>
               </div>
               <div class="detail-meta__row">
                 <dt>Дата создания</dt>

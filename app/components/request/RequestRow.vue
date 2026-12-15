@@ -6,28 +6,37 @@ import { getCategoryLabel } from '~/utils/meta'
 const props = defineProps<{ request: RequestItem }>()
 
 const href = computed(() => `/requests/${props.request.id}`)
+
+const title = computed(() => props.request.title || 'Без названия')
+const number = computed(() => props.request.number || props.request.id || '—')
+const customerName = computed(() => props.request.customer?.name || 'Не указан')
+const updatedAt = computed(() => props.request.updatedAt || props.request.createdAt || '')
+const categoryLabel = computed(() => {
+  if (!props.request.category) return 'Без категории'
+  return getCategoryLabel(props.request.category)
+})
 </script>
 
 <template>
-  <NuxtLink :to="href" class="request-row" :aria-label="`Открыть заявку ${request.number} — ${request.title}`">
+  <NuxtLink :to="href" class="request-row" :aria-label="`Открыть заявку ${number} — ${title}`">
     <div class="request-row__main">
-      <span class="request-row__number">{{ request.number }}</span>
-      <h3 class="request-row__title">{{ request.title }}</h3>
-      <span class="request-row__author">{{ request.author }}</span>
+      <span class="request-row__number">{{ number }}</span>
+      <h3 class="request-row__title">{{ title }}</h3>
+      <span class="request-row__author">{{ customerName }}</span>
     </div>
 
     <div class="request-row__badges">
       <RequestPriorityBadge :priority="request.priority" />
       <RequestStatusBadge :status="request.status" />
-      <RequestCategoryBadge :label="getCategoryLabel(request.category)" />
+      <RequestCategoryBadge :label="categoryLabel" />
     </div>
 
     <div class="request-row__dates">
       <span>
         Создана: {{ formatDate(request.createdAt) }}
       </span>
-      <span>
-        Обновлена: {{ formatRelativeTime(request.updatedAt) }}
+      <span v-if="updatedAt">
+        Обновлена: {{ formatRelativeTime(updatedAt) }}
       </span>
       <span class="request-row__due">
         Срок: {{ formatDate(request.dueDate) }}

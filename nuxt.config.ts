@@ -1,4 +1,4 @@
-import { requests } from './app/data/mock'
+import { rawRequests } from './shared/data/requests'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-02',
@@ -23,16 +23,20 @@ export default defineNuxtConfig({
   experimental: {
     payloadExtraction: false
   },
+  runtimeConfig: {
+    public: {
+      apiMode: process.env.NUXT_PUBLIC_API_MODE || 'server'
+    }
+  },
   typescript: {
     strict: true
   },
   nitro: {
     prerender: {
-      routes: ['/', '/login', '/dashboard', '/requests', '/profile', ...requests.map((r) => `/requests/${r.id}`)]
+      routes: ['/', '/login', '/dashboard', '/requests', '/profile', ...rawRequests.map((r) => `/requests/${r.id}`)]
     }
   },
-  hooks: {
-    'prerender:routes'({ routes }) {
-    }
+  imports: {
+    dirs: ['composables', 'utils']
   }
 })

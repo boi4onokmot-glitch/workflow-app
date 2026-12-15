@@ -49,10 +49,10 @@ const items: NavItem[] = [
     </nav>
 
     <div class="sidebar__user">
-      <BaseAvatar :name="user.name" size="md" tone="blue" />
+      <BaseAvatar :name="user?.name ?? 'Гость'" size="md" tone="blue" />
       <div class="sidebar__user-info">
-        <span class="sidebar__user-name">{{ user.name }}</span>
-        <span class="sidebar__user-role">{{ user.role }}</span>
+        <span class="sidebar__user-name">{{ user?.name ?? 'Гость' }}</span>
+        <span class="sidebar__user-role">{{ user?.role ?? 'Не авторизован' }}</span>
       </div>
     </div>
   </aside>

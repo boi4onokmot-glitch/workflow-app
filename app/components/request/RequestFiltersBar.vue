@@ -1,26 +1,35 @@
 <script setup lang="ts">
-import type { RequestFilters, RequestPriority, RequestStatus } from '~/types'
+import type { RequestPriority, RequestSortBy, RequestStatus, SortDir } from '~/types'
 import { REQUEST_PRIORITIES, REQUEST_STATUSES } from '~/types'
 import { getPriorityMeta, getStatusMeta } from '~/utils/meta'
 
 interface Props {
-  filters: RequestFilters
+  search: string
+  status: RequestStatus | 'all'
+  priority: RequestPriority | 'all'
+  sortBy: RequestSortBy
+  sortDir: SortDir
+  total: number
   countsByStatus?: Partial<Record<RequestStatus, number>>
+  disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   countsByStatus: () => ({}),
+  disabled: false,
 })
 
 const emit = defineEmits<{
+  'update:search': [value: string]
   'update:status': [value: RequestStatus | 'all']
   'update:priority': [value: RequestPriority | 'all']
-  'update:search': [value: string]
+  'update:sortBy': [value: RequestSortBy]
+  'update:sortDir': [value: SortDir]
   reset: []
 }>()
 
 const statusOptions = computed(() => [
-  { value: 'all', label: `Все статусы${totalCount.value > 0 ? ` · ${totalCount.value}` : ''}` },
+  { value: 'all', label: `Все статусы${props.total > 0 ? ` · ${props.total}` : ''}` },
   ...REQUEST_STATUSES.map((status) => ({
     value: status,
     label: `${getStatusMeta(status).label}${props.countsByStatus[status] ? ` · ${props.countsByStatus[status]}` : ''}`,
@@ -32,9 +41,18 @@ const priorityOptions = computed(() => [
   ...REQUEST_PRIORITIES.map((priority) => ({ value: priority, label: getPriorityMeta(priority).label })),
 ])
 
-const totalCount = computed(() => Object.values(props.countsByStatus).reduce((sum, n) => sum + (n ?? 0), 0))
+const sortByOptions = computed(() => [
+  { value: 'createdAt', label: 'По дате создания' },
+  { value: 'updatedAt', label: 'По дате обновления' },
+  { value: 'dueDate', label: 'По сроку' },
+  { value: 'priority', label: 'По приоритету' },
+  { value: 'status', label: 'По статусу' },
+  { value: 'title', label: 'По названию' },
+])
 
-const hasActiveFilters = computed(() => props.filters.status !== 'all' || props.filters.priority !== 'all' || props.filters.search !== '')
+const hasActiveFilters = computed(
+  () => props.status !== 'all' || props.priority !== 'all' || props.search.trim() !== '' || props.sortBy !== 'createdAt' || props.sortDir !== 'desc',
+)
 
 function onStatus(value: string) {
   emit('update:status', value as RequestStatus | 'all')
@@ -42,6 +60,10 @@ function onStatus(value: string) {
 
 function onPriority(value: string) {
   emit('update:priority', value as RequestPriority | 'all')
+}
+
+function onSortBy(value: string) {
+  emit('update:sortBy', value as RequestSortBy)
 }
 </script>
 
@@ -55,7 +77,8 @@ function onPriority(value: string) {
       <BaseInput
         id="filters-search"
         type="search"
-        :model-value="filters.search"
+        :model-value="search"
+        :disabled="disabled"
         placeholder="Поиск по номеру и названию…"
         aria-label="Поиск по заявкам"
         @update:model-value="emit('update:search', $event)"
@@ -65,18 +88,42 @@ function onPriority(value: string) {
     <div class="filters-bar__controls">
       <BaseSelect
         id="filters-status"
-        :model-value="filters.status"
+        :model-value="status"
         :options="statusOptions"
+        :disabled="disabled"
         aria-label="Фильтр по статусу"
         @update:model-value="onStatus"
       />
       <BaseSelect
         id="filters-priority"
-        :model-value="filters.priority"
+        :model-value="priority"
         :options="priorityOptions"
+        :disabled="disabled"
         aria-label="Фильтр по приоритету"
         @update:model-value="onPriority"
       />
+      <div class="filters-bar__sort">
+        <BaseSelect
+          id="filters-sort"
+          :model-value="sortBy"
+          :options="sortByOptions"
+          :disabled="disabled"
+          aria-label="Сортировка"
+          @update:model-value="onSortBy"
+        />
+        <button
+          type="button"
+          class="filters-bar__dir"
+          :disabled="disabled"
+          :aria-label="sortDir === 'asc' ? 'Сортировка по возрастанию' : 'Сортировка по убыванию'"
+          @click="emit('update:sortDir', sortDir === 'asc' ? 'desc' : 'asc')"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path v-if="sortDir === 'asc'" d="M8 3v10M4.5 6.5 8 3l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path v-else d="M8 13V3M4.5 9.5 8 13l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
       <BaseButton
         v-if="hasActiveFilters"
         size="sm"
@@ -105,8 +152,8 @@ function onPriority(value: string) {
 
 .filters-bar__search {
   position: relative;
-  flex: 1 1 260px;
-  min-width: 200px;
+  flex: 1 1 240px;
+  min-width: 190px;
 }
 
 .filters-bar__search-icon {
@@ -131,7 +178,42 @@ function onPriority(value: string) {
 }
 
 .filters-bar__controls :deep(.base-select) {
-  min-width: 190px;
+  min-width: 170px;
+}
+
+.filters-bar__sort {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.filters-bar__sort :deep(.base-select) {
+  min-width: 160px;
+}
+
+.filters-bar__dir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--wf-border-strong);
+  border-radius: var(--wf-radius-md);
+  background: var(--wf-surface);
+  color: var(--wf-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.filters-bar__dir:hover:not(:disabled) {
+  background: var(--wf-surface-2);
+  color: var(--wf-primary);
+}
+
+.filters-bar__dir:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 @media (max-width: 640px) {
@@ -140,7 +222,7 @@ function onPriority(value: string) {
   }
 
   .filters-bar__controls :deep(.base-select) {
-    flex: 1 1 140px;
+    flex: 1 1 130px;
     min-width: 0;
   }
 }
@@ -154,6 +236,14 @@ function onPriority(value: string) {
   .filters-bar__controls :deep(.base-select) {
     width: 100%;
     flex: none;
+  }
+
+  .filters-bar__sort {
+    width: 100%;
+  }
+
+  .filters-bar__sort :deep(.base-select) {
+    flex: 1;
   }
 }
 </style>

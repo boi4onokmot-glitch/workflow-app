@@ -1,16 +1,46 @@
 <script setup lang="ts">
-import { useRequests } from '~/composables/useRequests'
-import { getCategoryLabel } from '~/utils/meta'
-import { formatDate, formatRelativeTime } from '~/utils/format'
+import { fetchRequests, fetchUsers, fetchCustomers, fetchCategories } from '~/utils/api'
+import { mapUsers, mapCustomers, mapCategories, mapRequests } from '~/utils/mappers'
+import type { RequestStatus } from '~/types'
 
 definePageMeta({
   title: 'Дашборд',
 })
 
-const { items, state, load, countsByStatus, countsByPriority } = useRequests()
+// Загрузка полного набора заявок для статистики (без пагинации, pageSize=50)
+const { data, pending, error, refresh } = useAsyncData(
+  'dashboard-data',
+  async () => {
+    const [list, usersApi, customersApi, categoriesApi] = await Promise.all([
+      fetchRequests({ query: { pageSize: 50, sortBy: 'createdAt', sortDir: 'desc' } }),
+      fetchUsers(),
+      fetchCustomers(),
+      fetchCategories(),
+    ])
+    return mapRequests(list.items, {
+      users: mapUsers(usersApi),
+      customers: mapCustomers(customersApi),
+      categories: mapCategories(categoriesApi),
+    })
+  },
+  {
+    server: true,
+  },
+)
 
-onMounted(() => {
-  void load()
+const items = computed(() => data.value ?? [])
+const total = computed(() => items.value.length)
+
+const countsByStatus = computed<Record<RequestStatus, number>>(() => {
+  const base: Record<RequestStatus, number> = { new: 0, in_progress: 0, on_review: 0, done: 0, closed: 0 }
+  for (const item of items.value) base[item.status] += 1
+  return base
+})
+
+const countsByPriority = computed<Record<string, number>>(() => {
+  const base: Record<string, number> = { low: 0, medium: 0, high: 0, critical: 0 }
+  for (const item of items.value) base[item.priority] += 1
+  return base
 })
 
 const stats = computed(() => [
@@ -21,12 +51,27 @@ const stats = computed(() => [
   { status: 'closed' as const, count: countsByStatus.value.closed },
 ])
 
-const total = computed(() => items.value.length)
-
 const criticalCount = computed(() => countsByPriority.value.critical ?? 0)
 const highCount = computed(() => countsByPriority.value.high ?? 0)
 
 const recent = computed(() => [...items.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5))
+
+const state = computed<'loading' | 'ready' | 'error'>(() => {
+  if (pending.value) return 'loading'
+  if (error.value) return 'error'
+  return 'ready'
+})
+
+const errorMessage = computed(() => {
+  if (!error.value) return ''
+  const body = error.value?.data as { message?: string } | undefined
+  if (body?.message) return body.message
+  return 'Не удалось загрузить данные дашборда. Попробуйте ещё раз.'
+})
+
+function retry() {
+  void refresh()
+}
 </script>
 
 <template>
@@ -41,7 +86,7 @@ const recent = computed(() => [...items.value].sort((a, b) => b.createdAt.locale
 
     <StateLoading v-if="state === 'loading'" label="Загружаем дашборд…" />
 
-    <StateError v-else-if="state === 'error'" :description="errorMessage" @retry="load" />
+    <StateError v-else-if="state === 'error'" :description="errorMessage || undefined" @retry="retry" />
 
     <template v-else>
       <div class="dashboard__grid">

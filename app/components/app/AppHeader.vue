@@ -56,7 +56,7 @@ function onLogoutConfirm() {
           :aria-expanded="userMenuOpen"
           @click="userMenuOpen = !userMenuOpen"
         >
-          <BaseAvatar :name="user.name" size="sm" tone="blue" />
+          <BaseAvatar :name="user?.name ?? 'Гость'" size="sm" tone="blue" />
         </button>
       </template>
       <template v-else>

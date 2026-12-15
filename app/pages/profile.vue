@@ -9,7 +9,12 @@ definePageMeta({
 const { user, logout } = useAppAuth()
 const { isOpen, open, close } = useAppModal()
 
-const edited = reactive({ name: user.value.name, email: user.value.email, role: user.value.role, department: user.value.department })
+const edited = reactive({
+  name: user.value?.name ?? '',
+  email: user.value?.email ?? '',
+  role: user.value?.role ?? '',
+  department: user.value?.department ?? '',
+})
 const saved = ref(false)
 
 function save() {
@@ -38,26 +43,26 @@ function onLogout() {
     <div class="profile-grid">
       <div class="profile-card panel">
         <div class="profile-card__head">
-          <BaseAvatar :name="user.name" size="lg" tone="blue" />
+          <BaseAvatar :name="user?.name ?? 'Гость'" size="lg" tone="blue" />
           <div class="profile-card__info">
-            <h2 class="profile-card__name">{{ user.name }}</h2>
-            <span class="profile-card__role">{{ user.role }}</span>
-            <span class="profile-card__department">{{ user.department }}</span>
+            <h2 class="profile-card__name">{{ user?.name ?? 'Гость' }}</h2>
+            <span class="profile-card__role">{{ user?.role ?? '—' }}</span>
+            <span class="profile-card__department">{{ user?.department ?? '—' }}</span>
           </div>
         </div>
 
         <dl class="profile-card__meta">
           <div class="profile-card__row">
             <dt>Электронная почта</dt>
-            <dd>{{ user.email }}</dd>
+            <dd>{{ user?.email ?? '—' }}</dd>
           </div>
           <div class="profile-card__row">
             <dt>Отдел</dt>
-            <dd>{{ user.department }}</dd>
+            <dd>{{ user?.department ?? '—' }}</dd>
           </div>
           <div class="profile-card__row">
             <dt>Роль</dt>
-            <dd>{{ user.role }}</dd>
+            <dd>{{ user?.role ?? '—' }}</dd>
           </div>
         </dl>
       </div>

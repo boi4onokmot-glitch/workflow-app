@@ -6,35 +6,47 @@ import { getCategoryLabel } from '~/utils/meta'
 const props = defineProps<{ request: RequestItem }>()
 
 const href = computed(() => `/requests/${props.request.id}`)
+
+// Устойчивость к отсутствующим/пустым полям
+const title = computed(() => props.request.title || 'Без названия')
+const number = computed(() => props.request.number || props.request.id || '—')
+const description = computed(() => props.request.description || 'Описание отсутствует')
+const customerName = computed(() => props.request.customer?.name || 'Не указан')
+const updatedAt = computed(() => props.request.updatedAt || props.request.createdAt || '')
+const dueDate = computed(() => props.request.dueDate || null)
+const categoryLabel = computed(() => {
+  if (!props.request.category) return 'Без категории'
+  return getCategoryLabel(props.request.category)
+})
 </script>
 
 <template>
-  <NuxtLink :to="href" class="request-card" :aria-label="`Открыть заявку ${request.number} — ${request.title}`">
+  <NuxtLink :to="href" class="request-card" :aria-label="`Открыть заявку ${number} — ${title}`">
     <div class="request-card__top">
-      <span class="request-card__number">{{ request.number }}</span>
+      <span class="request-card__number">{{ number }}</span>
       <RequestStatusBadge :status="request.status" />
     </div>
 
-    <h3 class="request-card__title">{{ request.title }}</h3>
+    <h3 class="request-card__title">{{ title }}</h3>
 
-    <p class="request-card__desc">{{ request.description }}</p>
+    <p class="request-card__desc">{{ description }}</p>
 
     <div class="request-card__meta">
       <RequestPriorityBadge :priority="request.priority" />
-      <RequestCategoryBadge :label="getCategoryLabel(request.category)" />
+      <RequestCategoryBadge :label="categoryLabel" />
     </div>
 
     <div class="request-card__foot">
-      <span class="request-card__author">{{ request.author }}</span>
-      <span class="request-card__updated">{{ formatRelativeTime(request.updatedAt) }}</span>
+      <span class="request-card__author">{{ customerName }}</span>
+      <span v-if="updatedAt" class="request-card__updated">{{ formatRelativeTime(updatedAt) }}</span>
     </div>
 
-    <div class="request-card__due">
+    <div v-if="dueDate" class="request-card__due">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.3" />
         <path d="M8 4.75V8l2.25 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
       </svg>
-      {{ formatDate(request.dueDate) }}
+      {{ formatDate(dueDate) }}
     </div>
   </NuxtLink>
 </template>
