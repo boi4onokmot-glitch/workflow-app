@@ -6,6 +6,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   app: {
     baseURL: process.env.NUXT_APP_BASE_URL || '/',
+    buildAssetsDir: '/assets/',
     head: {
       title: 'WorkFlow — система заявок',
       htmlAttrs: { lang: 'ru' },
@@ -18,6 +19,9 @@ export default defineNuxtConfig({
   },
   future: {
     compatibilityVersion: 4
+  },
+  experimental: {
+    payloadExtraction: false
   },
   typescript: {
     strict: true
